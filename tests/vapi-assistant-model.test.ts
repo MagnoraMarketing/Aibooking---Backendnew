@@ -236,13 +236,26 @@ describe("an agent's assistant is a copy of its voice template", () => {
     expect(plan.customEndpointingRules).toHaveLength(2);
   });
 
-  it("does not hand an English agent the template's Danish transcriber or goodbye", async () => {
+  it("re-pins the template's Nova transcriber to an English agent's language, and skips the Danish goodbye", async () => {
     await createVapiAssistant({ ...PARAMS, language: "en" });
     const body = bodyOf(1);
 
-    expect(body.transcriber).toEqual({ provider: "soniox", model: "stt-rt-v5" });
+    expect(body.transcriber).toEqual({ provider: "deepgram", model: "nova-3", language: "en" });
     expect(body).not.toHaveProperty("endCallMessage");
     expect(body.backgroundSound).toBe("office");
+  });
+
+  it("falls back to the auto-detecting transcriber when a non-Deepgram one is pinned to Danish", async () => {
+    vapiFetchMock.mockImplementation((path: unknown) =>
+      Promise.resolve(
+        String(path).includes("tmpl_female")
+          ? templateResponse({ ...TEMPLATE, transcriber: { provider: "gladia", language: "da" } })
+          : new Response(JSON.stringify({ id: "asst_new" }))
+      )
+    );
+    await createVapiAssistant({ ...PARAMS, language: "en" });
+
+    expect(bodyOf(1).transcriber).toEqual({ provider: "soniox", model: "stt-rt-v5" });
   });
 
   it("drops a cloned field Vapi refuses and still creates the assistant", async () => {

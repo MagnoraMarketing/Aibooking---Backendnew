@@ -205,10 +205,22 @@ function resolveTranscriberConfig(
 
   const pinned = typeof transcriber.language === "string" ? transcriber.language.toLowerCase() : null;
   const agentLanguage = (language ?? TEMPLATE_LANGUAGE).toLowerCase();
-  if (pinned && pinned !== "multi" && !pinned.startsWith(agentLanguage)) return FALLBACK_TRANSCRIBER;
+  if (pinned && pinned !== "multi" && !pinned.startsWith(agentLanguage)) {
+    // Deepgram's Nova models take any of the dashboard's languages, so the
+    // template's transcriber is kept and only re-pinned to the agent's own
+    // language — an English agent cloned from the Danish template still runs
+    // on Nova 3, not on a different transcriber than the template chose.
+    if (transcriber.provider === "deepgram" && DEEPGRAM_LANGUAGES.has(agentLanguage)) {
+      return { ...transcriber, language: agentLanguage };
+    }
+    return FALLBACK_TRANSCRIBER;
+  }
 
   return transcriber;
 }
+
+// The dashboard's agent languages that Deepgram's Nova models transcribe.
+const DEEPGRAM_LANGUAGES = new Set(["da", "en", "de", "es", "fr"]);
 
 // The template's endpointing plan, with the platform's email pause added to
 // whatever custom rules it already has.
