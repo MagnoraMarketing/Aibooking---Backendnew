@@ -17,6 +17,7 @@ import {
   isJustEatToolName,
   JUST_EAT_TOOL_GUIDANCE,
 } from "@/lib/just-eat/agent-tools";
+import { dateAndLanguageLine, DEFAULT_CALL_TIME_ZONE } from "@/lib/widgets/call-context";
 
 // The tool-use loop for the chat/relay pipeline. Runs the same single-turn
 // shape as AnthropicProvider.generateReply, but with tools enabled and a loop
@@ -75,8 +76,10 @@ function buildToolGuidance(
   shopify: ShopifyToolLoopContext | null,
   delivery: DeliveryToolLoopContext | null
 ): string {
-  const today = new Date().toISOString().slice(0, 10);
-  const parts: string[] = [`Dagens dato er ${today}.`];
+  // Copenhagen's date with weekday and the week ahead, not UTC's bare ISO
+  // date: just after midnight UTC was still "yesterday", and without the
+  // weekdays the model has to do the date arithmetic for "på mandag" itself.
+  const parts: string[] = [dateAndLanguageLine("da", new Date(), calendar?.timezone ?? DEFAULT_CALL_TIME_ZONE)];
 
   if (calendar) {
     parts.push(

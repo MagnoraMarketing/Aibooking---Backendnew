@@ -32,6 +32,138 @@
   var apiBase = new URL(currentScript.src).origin;
   var state = { sessionId: null, conversationId: null, config: null, open: false };
 
+  // Language. By default the widget speaks its own configured language. An
+  // embed with data-language="auto" follows the page instead: the page's
+  // <html lang> (the language the visitor picked on the site), else the
+  // browser's language. data-language="en" (etc.) pins one. Read at the
+  // moment it's needed, so a single-page site that switches language
+  // without reloading gets the new one on the next call.
+  var LANGUAGES = ["da", "en", "es", "de", "fr", "pt"];
+  var languageAttr = (currentScript.getAttribute("data-language") || "").trim().toLowerCase();
+
+  function normalizeLanguage(raw) {
+    var code = String(raw || "").trim().toLowerCase().slice(0, 2);
+    return LANGUAGES.indexOf(code) >= 0 ? code : null;
+  }
+
+  function pageLanguage() {
+    if (!languageAttr) return null;
+    if (languageAttr !== "auto") return normalizeLanguage(languageAttr);
+    var browser = (navigator.languages && navigator.languages[0]) || navigator.language;
+    return normalizeLanguage(document.documentElement.getAttribute("lang")) || normalizeLanguage(browser);
+  }
+
+  function uiLanguage() {
+    return pageLanguage() || normalizeLanguage(state.config && state.config.language) || "da";
+  }
+
+  var SPEECH_LANGS = { da: "da-DK", en: "en-US", es: "es-ES", de: "de-DE", fr: "fr-FR", pt: "pt-PT" };
+
+  var TEXTS = {
+    da: {
+      connecting: "Forbinder...",
+      connected: "Forbundet — I taler nu sammen",
+      ended: "Samtalen er afsluttet",
+      startHint: "Klik på mikrofonen for at starte samtalen",
+      placeholder: "Skriv en besked...",
+      send: "Send",
+      speakInstead: "Tal i stedet for at skrive",
+      assistant: "AI-assistent",
+      unavailable: "Assistenten er ikke tilgængelig lige nu. Prøv igen senere, eller kontakt os direkte.",
+      microphone: "Giv adgang til mikrofonen i din browser, og tryk på knappen igen.",
+      couldNotStart: "Vi kunne ikke starte samtalen lige nu. Prøv igen om et øjeblik.",
+      dropped: "Forbindelsen blev afbrudt. Tryk på knappen for at prøve igen.",
+      sendFailed: "Beskeden kunne ikke sendes. Prøv igen om et øjeblik.",
+    },
+    en: {
+      connecting: "Connecting...",
+      connected: "Connected — you're now talking",
+      ended: "The conversation has ended",
+      startHint: "Click the microphone to start the conversation",
+      placeholder: "Write a message...",
+      send: "Send",
+      speakInstead: "Speak instead of typing",
+      assistant: "AI assistant",
+      unavailable: "The assistant isn't available right now. Please try again later, or contact us directly.",
+      microphone: "Allow microphone access in your browser, then press the button again.",
+      couldNotStart: "We couldn't start the conversation right now. Please try again in a moment.",
+      dropped: "The connection was lost. Press the button to try again.",
+      sendFailed: "The message couldn't be sent. Please try again in a moment.",
+    },
+    es: {
+      connecting: "Conectando...",
+      connected: "Conectado — ya estáis hablando",
+      ended: "La conversación ha terminado",
+      startHint: "Haz clic en el micrófono para empezar la conversación",
+      placeholder: "Escribe un mensaje...",
+      send: "Enviar",
+      speakInstead: "Habla en lugar de escribir",
+      assistant: "Asistente de IA",
+      unavailable: "El asistente no está disponible ahora mismo. Inténtalo más tarde o contáctanos directamente.",
+      microphone: "Permite el acceso al micrófono en tu navegador y vuelve a pulsar el botón.",
+      couldNotStart: "No hemos podido iniciar la conversación. Inténtalo de nuevo en un momento.",
+      dropped: "Se ha perdido la conexión. Pulsa el botón para intentarlo de nuevo.",
+      sendFailed: "No se ha podido enviar el mensaje. Inténtalo de nuevo en un momento.",
+    },
+    de: {
+      connecting: "Verbinde...",
+      connected: "Verbunden — Sie sprechen jetzt miteinander",
+      ended: "Das Gespräch ist beendet",
+      startHint: "Klicken Sie auf das Mikrofon, um das Gespräch zu starten",
+      placeholder: "Nachricht schreiben...",
+      send: "Senden",
+      speakInstead: "Sprechen statt tippen",
+      assistant: "KI-Assistent",
+      unavailable: "Der Assistent ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns direkt.",
+      microphone: "Erlauben Sie den Mikrofonzugriff in Ihrem Browser und drücken Sie die Taste erneut.",
+      couldNotStart: "Das Gespräch konnte gerade nicht gestartet werden. Bitte versuchen Sie es gleich noch einmal.",
+      dropped: "Die Verbindung wurde unterbrochen. Drücken Sie die Taste, um es erneut zu versuchen.",
+      sendFailed: "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es gleich noch einmal.",
+    },
+    fr: {
+      connecting: "Connexion...",
+      connected: "Connecté — vous êtes en conversation",
+      ended: "La conversation est terminée",
+      startHint: "Cliquez sur le micro pour démarrer la conversation",
+      placeholder: "Écrivez un message...",
+      send: "Envoyer",
+      speakInstead: "Parler au lieu d'écrire",
+      assistant: "Assistant IA",
+      unavailable: "L'assistant n'est pas disponible pour le moment. Réessayez plus tard ou contactez-nous directement.",
+      microphone: "Autorisez l'accès au micro dans votre navigateur, puis appuyez à nouveau sur le bouton.",
+      couldNotStart: "Impossible de démarrer la conversation pour le moment. Réessayez dans un instant.",
+      dropped: "La connexion a été interrompue. Appuyez sur le bouton pour réessayer.",
+      sendFailed: "Le message n'a pas pu être envoyé. Réessayez dans un instant.",
+    },
+    pt: {
+      connecting: "A ligar...",
+      connected: "Ligado — já estão a falar",
+      ended: "A conversa terminou",
+      startHint: "Clique no microfone para iniciar a conversa",
+      placeholder: "Escreva uma mensagem...",
+      send: "Enviar",
+      speakInstead: "Fale em vez de escrever",
+      assistant: "Assistente de IA",
+      unavailable: "O assistente não está disponível neste momento. Tente mais tarde ou contacte-nos diretamente.",
+      microphone: "Permita o acesso ao microfone no seu navegador e prima o botão novamente.",
+      couldNotStart: "Não foi possível iniciar a conversa agora. Tente novamente dentro de momentos.",
+      dropped: "A ligação foi interrompida. Prima o botão para tentar novamente.",
+      sendFailed: "Não foi possível enviar a mensagem. Tente novamente dentro de momentos.",
+    },
+  };
+
+  function t(key) {
+    var texts = TEXTS[uiLanguage()] || TEXTS.da;
+    return texts[key] || TEXTS.da[key];
+  }
+
+  // Body of every session start: the page language goes along only when
+  // the embed asked for it, so other widgets keep their configured language.
+  function sessionStartBody() {
+    var language = pageLanguage();
+    return JSON.stringify(language ? { publicId: publicId, language: language } : { publicId: publicId });
+  }
+
   function apiFetch(path, options) {
     return fetch(apiBase + path, options).then(function (res) {
       if (!res.ok) {
@@ -91,7 +223,7 @@
   // instruction; everything else gets one calm "try again" line.
   function customerCallMessage(err) {
     if (err && err.status === 402) {
-      return "Assistenten er ikke tilgængelig lige nu. Prøv igen senere, eller kontakt os direkte.";
+      return t("unavailable");
     }
     var name = (err && (err.name || (err.error && err.error.name))) || "";
     var text = (describeError(err) || "").toLowerCase();
@@ -101,12 +233,11 @@
       name === "NotFoundError" ||
       /permission|not ?allowed|microphone|mikrofon|getusermedia/.test(text)
     ) {
-      return "Giv adgang til mikrofonen i din browser, og tryk på knappen igen.";
+      return t("microphone");
     }
-    return "Vi kunne ikke starte samtalen lige nu. Prøv igen om et øjeblik.";
+    return t("couldNotStart");
   }
 
-  var CALL_DROPPED_MESSAGE = "Forbindelsen blev afbrudt. Tryk på knappen for at prøve igen.";
 
   // Ends a usage session — the only thing that bills its minutes against the
   // customer's credit ledger and closes the conversation (see
@@ -327,7 +458,7 @@
           config.secondaryColor +
           ";color:#fff;padding:16px 18px;font-weight:600;display:flex;align-items:center;gap:10px;",
       },
-      [avatar, el("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" }, [config.businessName || "AI-assistent"])]
+      [avatar, el("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" }, [config.businessName || t("assistant")])]
     );
   }
 
@@ -382,7 +513,7 @@
       "button",
       {
         type: "button",
-        title: "Tal i stedet for at skrive",
+        title: t("speakInstead"),
         style:
           "border:none;background:#f8fafc;color:#475569;border-radius:10px;padding:8px 10px;cursor:pointer;font-size:15px;",
       },
@@ -440,7 +571,7 @@
 
     var input = el("input", {
       type: "text",
-      placeholder: "Skriv en besked...",
+      placeholder: t("placeholder"),
       style: "flex:1;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:14px;",
     });
 
@@ -450,10 +581,10 @@
         style:
           "border:none;background:" + config.primaryColor + ";color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;",
       },
-      ["Send"]
+      [t("send")]
     );
 
-    var speechLang = config.language === "en" ? "en-US" : "da-DK";
+    var speechLang = SPEECH_LANGS[uiLanguage()] || "da-DK";
     var micBtn = buildMicButton(config, speechLang, function (transcript) {
       input.value = transcript;
       send();
@@ -542,7 +673,7 @@
       return apiFetch("/api/widget/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicId: publicId }),
+        body: sessionStartBody(),
       }).then(function (data) {
         state.sessionId = data.sessionId;
         state.conversationId = data.conversationId;
@@ -587,8 +718,8 @@
         .catch(function (err) {
           var message =
             err.status === 402
-              ? "Assistenten er ikke tilgængelig lige nu. Prøv igen senere, eller kontakt os direkte."
-              : "Beskeden kunne ikke sendes. Prøv igen om et øjeblik.";
+              ? t("unavailable")
+              : t("sendFailed");
           // Transient client-side notice, not part of the actual
           // conversation — shown once, never saved to history.
           addMessage(message, "assistant", true);
@@ -627,7 +758,7 @@
     var statusEl = el(
       "div",
       { style: "font-size:13px;color:#475569;text-align:center;padding:4px 0 10px;" },
-      ["Klik på mikrofonen for at starte samtalen"]
+      [t("startHint")]
     );
 
     var callBtn = el(
@@ -735,7 +866,7 @@
       rtc.active = false;
       var durationSeconds = rtc.startedAt ? (Date.now() - rtc.startedAt) / 1000 : 0;
       teardownConnection();
-      statusEl.textContent = "Samtalen er afsluttet";
+      statusEl.textContent = t("ended");
       callBtn.textContent = "🎙";
 
       if (state.sessionId) {
@@ -764,7 +895,7 @@
       ) {
         addTranscriptLine(payload.transcript, "user");
       } else if (payload.type === "error") {
-        statusEl.textContent = CALL_DROPPED_MESSAGE;
+        statusEl.textContent = t("dropped");
       }
     }
 
@@ -827,7 +958,7 @@
           rtc.starting = false;
           rtc.active = true;
           rtc.startedAt = Date.now();
-          statusEl.textContent = "Forbundet — I taler nu sammen";
+          statusEl.textContent = t("connected");
           callBtn.textContent = "⏹";
         });
     }
@@ -835,11 +966,11 @@
     function startCall() {
       if (rtc.starting || rtc.active) return;
       rtc.starting = true;
-      statusEl.textContent = "Forbinder...";
+      statusEl.textContent = t("connecting");
       apiFetch("/api/widget/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicId: publicId }),
+        body: sessionStartBody(),
       })
         .then(function (data) {
           state.sessionId = data.sessionId;
@@ -933,7 +1064,7 @@
     var statusEl = el(
       "div",
       { style: "font-size:13px;color:#475569;text-align:center;padding:4px 0 10px;" },
-      ["Klik på mikrofonen for at starte samtalen"]
+      [t("startHint")]
     );
 
     var callBtn = el(
@@ -1025,7 +1156,7 @@
       if (!call.active) return;
       call.active = false;
       var durationSeconds = call.startedAt ? (Date.now() - call.startedAt) / 1000 : 0;
-      statusEl.textContent = "Samtalen er afsluttet";
+      statusEl.textContent = t("ended");
       callBtn.textContent = "🎙";
 
       if (state.sessionId) {
@@ -1044,11 +1175,11 @@
     function startCall() {
       if (call.starting || call.active) return;
       call.starting = true;
-      statusEl.textContent = "Forbinder...";
+      statusEl.textContent = t("connecting");
       apiFetch("/api/widget/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicId: publicId }),
+        body: sessionStartBody(),
       })
         .then(function (data) {
           state.sessionId = data.sessionId;
@@ -1064,7 +1195,7 @@
                 call.starting = false;
                 call.active = true;
                 call.startedAt = Date.now();
-                statusEl.textContent = "Forbundet — I taler nu sammen";
+                statusEl.textContent = t("connected");
                 callBtn.textContent = "⏹";
               });
               // Wrapped, not passed directly: the SDK hands its listeners an
@@ -1082,10 +1213,12 @@
                 // customer a friendly line (see customerCallMessage).
                 console.error("Vapi call error:", e);
                 call.starting = false;
-                statusEl.textContent = call.active ? CALL_DROPPED_MESSAGE : customerCallMessage(e);
+                statusEl.textContent = call.active ? t("dropped") : customerCallMessage(e);
               });
             }
-            call.client.start(data.vapi.assistantId);
+            // Today's date and the page language for the agent's prompt (see
+            // assistantOverrides in app/api/widget/session/route.ts).
+            call.client.start(data.vapi.assistantId, data.vapi.assistantOverrides || undefined);
           });
         })
         .catch(function (err) {
@@ -1170,7 +1303,7 @@
     var statusEl = el(
       "div",
       { style: "flex:1;display:flex;align-items:center;justify-content:center;font-size:14px;color:#475569;text-align:center;padding:12px;" },
-      ["Klik på mikrofonen for at starte samtalen"]
+      [t("startHint")]
     );
 
     var callBtn = el(
@@ -1225,18 +1358,18 @@
       if (!call.active) return;
       call.active = false;
       call.activeCall = null;
-      statusEl.textContent = "Samtalen er afsluttet";
+      statusEl.textContent = t("ended");
       callBtn.textContent = "🎙";
     }
 
     function startCall() {
       if (call.starting || call.active) return;
       call.starting = true;
-      statusEl.textContent = "Forbinder...";
+      statusEl.textContent = t("connecting");
       apiFetch("/api/widget/relay-token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicId: publicId }),
+        body: sessionStartBody(),
       })
         .then(function (data) {
           state.sessionId = data.sessionId;
@@ -1248,7 +1381,7 @@
               call.device = new Twilio.Device(data.token);
               call.device.on("error", function (e) {
                 console.error("Twilio device error:", e);
-                statusEl.textContent = call.active ? CALL_DROPPED_MESSAGE : customerCallMessage(e);
+                statusEl.textContent = call.active ? t("dropped") : customerCallMessage(e);
               });
             } else {
               call.device.updateToken(data.token);
@@ -1263,14 +1396,14 @@
           twilioCall.on("accept", function () {
             call.starting = false;
             call.active = true;
-            statusEl.textContent = "Forbundet — I taler nu sammen";
+            statusEl.textContent = t("connected");
             callBtn.textContent = "⏹";
           });
           twilioCall.on("disconnect", handleCallEnd);
           twilioCall.on("error", function (e) {
             console.error("Twilio call error:", e);
             call.starting = false;
-            statusEl.textContent = call.active ? CALL_DROPPED_MESSAGE : customerCallMessage(e);
+            statusEl.textContent = call.active ? t("dropped") : customerCallMessage(e);
           });
         })
         .catch(function (err) {

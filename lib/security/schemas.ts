@@ -374,6 +374,9 @@ export const vapiPromptDraftingAssistantInputSchema = z.object({
 // ---------------------------------------------------------------------------
 export const widgetSessionStartSchema = z.object({
   publicId: z.string().trim().min(1).max(64),
+  // The visitor's page/browser language, sent only by widgets embedded with
+  // data-language="auto" (see public/widget.js). Normalized server-side.
+  language: z.string().trim().max(16).optional(),
 });
 
 export const widgetSessionEndSchema = z.object({
