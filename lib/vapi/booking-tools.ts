@@ -30,6 +30,7 @@ import {
   cancelOutlookBooking,
   generateBusinessHourSlots,
 } from "@/lib/calendar";
+import { upcomingDays } from "@/lib/widgets/call-context";
 
 // The booking tools the Vapi assistant may call mid-call. They run here,
 // server-side, for one reason: calendar credentials must never reach Vapi or
@@ -221,7 +222,10 @@ async function availabilityFrom(
 ): Promise<string> {
   const now = new Date();
   const today = isoDateInZone(now, calendar.timezone);
-  const dateHeader = `I dag er ${spokenDateInZone(now, calendar.timezone)}.`;
+  // The week ahead with real dates, so "på mandag" is read off this answer
+  // instead of worked out by the model (which is how a call ended up booked
+  // on a Monday in the wrong month).
+  const dateHeader = `I dag er ${spokenDateInZone(now, calendar.timezone)} (${today}). De kommende dage: ${upcomingDays(now, "da", calendar.timezone)}.`;
 
   // A date already gone is not a date the caller meant, and searching it
   // returns nothing — which the agent then reports as "no free times".

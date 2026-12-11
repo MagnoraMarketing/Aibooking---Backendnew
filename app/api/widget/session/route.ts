@@ -19,6 +19,7 @@ import { getVapiCallConfig } from "@/lib/vapi";
 // see lib/knowledge-base/pdf.ts's top comment for why.
 import { formatKnowledgeBaseForPrompt } from "@/lib/knowledge-base/format";
 import type { KnowledgeBaseSource } from "@/lib/knowledge-base/types";
+import { buildCallContext, dateAndLanguageLine, normalizeCallLanguage } from "@/lib/widgets/call-context";
 import { ApiError } from "@/types/errors";
 
 // Every route here is per-request (auth cookies, live DB reads) —
@@ -88,11 +89,23 @@ export const POST = withPublicCors(withErrorHandling(async (request) => {
     conversationId: conversation.id,
   });
 
+  // The language the agent should speak: the visitor's page language when
+  // the embed asks for it (data-language="auto"), otherwise the widget's own.
+  const widgetLanguage = normalizeCallLanguage(bundle.widget.language) ?? "da";
+  const pageLanguage = normalizeCallLanguage(body.language);
+  const callContext = buildCallContext(pageLanguage ?? widgetLanguage);
+  const languageChanged = pageLanguage !== null && pageLanguage !== widgetLanguage;
+
   if (isRealtime) {
     const knowledgeBase = formatKnowledgeBaseForPrompt(
       (bundle.extra.knowledgeBase as KnowledgeBaseSource[] | undefined) ?? []
     );
-    const instructions = [bundle.widget.system_prompt ?? DEFAULT_REALTIME_INSTRUCTIONS, knowledgeBase]
+    const instructions = [
+      bundle.widget.system_prompt ?? DEFAULT_REALTIME_INSTRUCTIONS,
+      knowledgeBase,
+      dateAndLanguageLine(callContext.language),
+      pageLanguage ? callContext.variableValues.language_instruction : null,
+    ]
       .filter(Boolean)
       .join("\n\n");
 
@@ -148,6 +161,20 @@ export const POST = withPublicCors(withErrorHandling(async (request) => {
         vapi: {
           publicKey: vapiConfig.publicKey,
           assistantId: vapiConfig.assistantId,
+          // Today's date and the page language, for the agent's prompt
+          // ({{today}}, {{upcoming_days}}, {{language_instruction}} …). On a
+          // page in another language than the agent's, the greeting and the
+          // transcriber follow the page too — a Danish-pinned transcriber
+          // turns an English visitor into gibberish.
+          assistantOverrides: {
+            variableValues: callContext.variableValues,
+            ...(languageChanged
+              ? {
+                  firstMessage: callContext.greeting,
+                  transcriber: { provider: "deepgram", model: "nova-3", language: callContext.transcriberLanguage },
+                }
+              : {}),
+          },
         },
       },
       { status: 201 }
