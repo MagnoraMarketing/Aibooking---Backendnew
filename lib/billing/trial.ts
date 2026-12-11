@@ -50,6 +50,7 @@ export function hasEmbedCodeAccess(params: {
   balanceSeconds: number;
   widgetLaunchPaidAt?: string | null;
   customerType?: CustomerType | null;
+  trialAwaitingMeeting?: boolean;
 }): boolean {
   return getBillingStatus(params) !== "expired";
 }
@@ -67,12 +68,16 @@ export function getBillingStatus(params: {
   balanceSeconds: number;
   widgetLaunchPaidAt?: string | null;
   customerType?: CustomerType | null;
+  // Inside the 7 days, before the intro meeting that unlocks the free talk
+  // time is booked (lib/billing/trial-meeting.ts): still the trial, just
+  // without minutes yet.
+  trialAwaitingMeeting?: boolean;
 }): BillingStatus {
   if (params.customerType === "samarbejde") return "partner";
   if (params.subscriptionStatus && ACTIVE_SUBSCRIPTION_STATUSES.includes(params.subscriptionStatus)) {
     return "paid";
   }
   if (params.widgetLaunchPaidAt) return "paid";
-  if (isWithinTrial(params.customerCreatedAt) && params.balanceSeconds > 0) return "trial";
+  if (isWithinTrial(params.customerCreatedAt) && (params.balanceSeconds > 0 || params.trialAwaitingMeeting)) return "trial";
   return "expired";
 }

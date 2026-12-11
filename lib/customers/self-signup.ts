@@ -1,8 +1,7 @@
 import "server-only";
 import { getAdminClient } from "@/lib/database/admin";
-import { grantCredits } from "@/lib/credits/ledger";
 import { generatePublicWidgetId } from "@/lib/widgets/public-id";
-import { getDefaultSystemPrompt, getTrialMinutes, trialGrantDescription } from "@/lib/settings/platform";
+import { getDefaultSystemPrompt, getTrialMinutes } from "@/lib/settings/platform";
 import { createVapiAssistant } from "@/lib/vapi";
 import { defaultGreeting, withLanguageDirective } from "@/lib/i18n/agent-content";
 import { getDefaultOrSpecified } from "./onboarding";
@@ -122,14 +121,11 @@ export async function selfSignupCustomer(params: SelfSignupParams): Promise<Self
   // actually active (see lib/billing/trial.ts's hasEmbedCodeAccess).
   // How many minutes is set by the master admin (Indstillinger → Gratis
   // prøveperiode); zero means new customers start without free minutes.
+  //
+  // The minutes are not granted here: the account is free to set up and test
+  // for 7 days, and the free talk time is unlocked by booking a short intro
+  // meeting about 7 days out (lib/billing/trial-meeting.ts, granted there).
   const trialMinutes = await getTrialMinutes();
-  if (trialMinutes > 0) {
-    await grantCredits({
-      customerId: customer.id,
-      seconds: trialMinutes * 60,
-      description: trialGrantDescription(trialMinutes),
-    });
-  }
 
   const defaultSystemPrompt = await getDefaultSystemPrompt();
 
