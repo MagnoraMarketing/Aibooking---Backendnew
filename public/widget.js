@@ -40,6 +40,11 @@
   // without reloading gets the new one on the next call.
   var LANGUAGES = ["da", "en", "es", "de", "fr", "pt"];
   var languageAttr = (currentScript.getAttribute("data-language") || "").trim().toLowerCase();
+  // data-avatar="https://…" sets the launcher/header picture for this embed,
+  // over the one uploaded in the dashboard. Only plain https URLs are used,
+  // since the value ends up inside a CSS url().
+  var avatarAttr = (currentScript.getAttribute("data-avatar") || "").trim();
+  if (!/^https:\/\/[^\s'"()\\]+$/.test(avatarAttr)) avatarAttr = "";
 
   function normalizeLanguage(raw) {
     var code = String(raw || "").trim().toLowerCase().slice(0, 2);
@@ -1431,6 +1436,7 @@
       return res.json();
     })
     .then(function (data) {
+      if (avatarAttr) data.config.avatarUrl = avatarAttr;
       state.config = data.config;
       if (data.config.mode === "realtime") buildRealtimeUI(data.config);
       else if (data.config.mode === "vapi") buildVapiUI(data.config);
