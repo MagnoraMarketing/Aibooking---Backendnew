@@ -4,6 +4,9 @@ import { requireAuthForPage } from "@/lib/auth";
 import { getAdminClient } from "@/lib/database/admin";
 import { Header } from "@/components/dashboard/header";
 import { TrialEndedBanner } from "@/components/dashboard/trial-ended-banner";
+import { TrialMeetingBanner } from "@/components/dashboard/trial-meeting-banner";
+import { isAwaitingTrialMeeting } from "@/lib/billing/trial-meeting";
+import { getTrialMinutes } from "@/lib/settings/platform";
 import { SupportWidget } from "@/components/dashboard/support-widget";
 import { LanguageProvider } from "@/components/i18n/language-provider";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
@@ -52,6 +55,24 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   // package or the one-off Voice Widget launch offer. Building and testing
   // an agent stays free indefinitely; this only nudges toward paying for
   // what actually needs it (going live, making real calls).
+  // Inside the free 7 days, before the intro meeting that unlocks the free
+  // talk time (lib/billing/trial-meeting.ts) — a failed lookup just hides
+  // the banner rather than breaking the dashboard.
+  const trialAwaitingMeeting = customer
+    ? await isAwaitingTrialMeeting({
+        customerId: customer.id,
+        customerCreatedAt: customer.created_at,
+        subscriptionStatus: subscription?.status ?? null,
+        widgetLaunchPaidAt: customer.widget_launch_paid_at,
+        customerType: customer.customer_type,
+        isPlatformOwned: customer.is_platform_owned,
+      }).catch((err) => {
+        console.error("Could not check the trial meeting state:", err);
+        return false;
+      })
+    : false;
+  const trialMinutes = trialAwaitingMeeting ? await getTrialMinutes() : 0;
+
   const trialEnded = customer
     ? !hasEmbedCodeAccess({
         customerCreatedAt: customer.created_at,
@@ -59,6 +80,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         balanceSeconds,
         widgetLaunchPaidAt: customer.widget_launch_paid_at,
         customerType: customer.customer_type,
+        trialAwaitingMeeting,
       })
     : false;
 
@@ -71,6 +93,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           minutesRemaining={minutesRemaining}
         />
         {trialEnded ? <TrialEndedBanner /> : null}
+        {trialAwaitingMeeting ? <TrialMeetingBanner trialMinutes={trialMinutes} /> : null}
         <main className="mx-auto max-w-7xl px-4 pb-28 pt-8 sm:px-6">{children}</main>
         <SupportWidget />
       </div>

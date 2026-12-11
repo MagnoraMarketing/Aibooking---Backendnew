@@ -69,7 +69,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Når du har valgt en pakke under Abonnement i dashboardet, finder du koden til din hjemmeside under Indlejringskode på din agent.",
     packageTitle: "Vælg en pakke",
     packageTrialBody: (m, d) =>
-      `Du har ${m} gratis minutter, som gælder i ${d} dage. Vælg en pakke under Abonnement, før prøveperioden udløber, så din agent bliver ved med at svare.`,
+      `Kontoen er gratis og uforpligtende i ${d} dage. Book et kort intromøde om ca. ${d} dage i dit dashboard, så åbner vi med det samme for ${m} gratis minutters taletid – på mødet ser vi sammen på, hvordan det gik.`,
     packageNoTrialBody: "Vælg en pakke under Abonnement for at gå live.",
     codeLabel: "Din kode til hjemmesiden",
     codeHint: "Du kan altid finde koden igen under Indlejringskode på din agent i dashboardet.",
@@ -95,7 +95,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Once you've chosen a package under Subscription in the dashboard, you'll find the code for your website under Embed Code on your agent.",
     packageTitle: "Choose a package",
     packageTrialBody: (m, d) =>
-      `You have ${m} free minutes, valid for ${d} days. Choose a package under Subscription before the trial ends so your agent keeps answering.`,
+      `Your account is free with no obligation for ${d} days. Book a short intro meeting about ${d} days out in your dashboard and we unlock ${m} free minutes of talk time straight away – at the meeting we look at how it went together.`,
     packageNoTrialBody: "Choose a package under Subscription to go live.",
     codeLabel: "Your website code",
     codeHint: "You can always find the code again under Embed Code on your agent in the dashboard.",
@@ -121,7 +121,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Cuando hayas elegido un plan en Suscripción en el panel, encontrarás el código para tu sitio web en Código de inserción de tu agente.",
     packageTitle: "Elige un plan",
     packageTrialBody: (m, d) =>
-      `Tienes ${m} minutos gratis, válidos durante ${d} días. Elige un plan en Suscripción antes de que termine la prueba para que tu agente siga respondiendo.`,
+      `Tu cuenta es gratuita y sin compromiso durante ${d} días. Reserva en tu panel una breve reunión de introducción dentro de unos ${d} días y desbloqueamos al momento ${m} minutos gratis de conversación; en la reunión vemos juntos cómo ha ido.`,
     packageNoTrialBody: "Elige un plan en Suscripción para empezar a funcionar.",
     codeLabel: "Tu código para el sitio web",
     codeHint: "Siempre puedes volver a encontrar el código en Código de inserción de tu agente en el panel.",
@@ -147,7 +147,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Une fois une offre choisie sous Abonnement dans le tableau de bord, vous trouverez le code pour votre site sous Code d'intégration de votre agent.",
     packageTitle: "Choisissez une offre",
     packageTrialBody: (m, d) =>
-      `Vous disposez de ${m} minutes gratuites, valables ${d} jours. Choisissez une offre sous Abonnement avant la fin de l'essai pour que votre agent continue de répondre.`,
+      `Votre compte est gratuit et sans engagement pendant ${d} jours. Réservez dans votre tableau de bord un court rendez-vous de présentation dans environ ${d} jours et nous débloquons tout de suite ${m} minutes gratuites ; au rendez-vous, nous faisons le point ensemble.`,
     packageNoTrialBody: "Choisissez une offre sous Abonnement pour passer en ligne.",
     codeLabel: "Votre code pour le site web",
     codeHint: "Vous retrouverez toujours le code sous Code d'intégration de votre agent dans le tableau de bord.",
@@ -173,7 +173,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Depois de escolher um plano em Subscrição no painel, encontra o código para o seu site em Código de incorporação do seu agente.",
     packageTitle: "Escolha um plano",
     packageTrialBody: (m, d) =>
-      `Tem ${m} minutos grátis, válidos durante ${d} dias. Escolha um plano em Subscrição antes de o período de teste terminar para que o seu agente continue a responder.`,
+      `A sua conta é gratuita e sem compromisso durante ${d} dias. Marque no painel uma breve reunião de introdução daqui a cerca de ${d} dias e desbloqueamos de imediato ${m} minutos gratuitos; na reunião vemos juntos como correu.`,
     packageNoTrialBody: "Escolha um plano em Subscrição para entrar em funcionamento.",
     codeLabel: "O seu código para o site",
     codeHint: "Pode sempre encontrar o código novamente em Código de incorporação do seu agente no painel.",
@@ -199,7 +199,7 @@ const COPY: Record<Locale, WelcomeCopy> = {
       "Sobald Sie unter Abonnement im Dashboard ein Paket gewählt haben, finden Sie den Code für Ihre Website unter Einbettungscode bei Ihrem Agenten.",
     packageTitle: "Wählen Sie ein Paket",
     packageTrialBody: (m, d) =>
-      `Sie haben ${m} kostenlose Minuten, gültig für ${d} Tage. Wählen Sie vor Ende der Testphase unter Abonnement ein Paket, damit Ihr Agent weiter antwortet.`,
+      `Ihr Konto ist ${d} Tage kostenlos und unverbindlich. Buchen Sie im Dashboard ein kurzes Kennenlerngespräch in etwa ${d} Tagen, und wir schalten sofort ${m} kostenlose Minuten Sprechzeit frei – im Gespräch schauen wir gemeinsam, wie es lief.`,
     packageNoTrialBody: "Wählen Sie unter Abonnement ein Paket, um live zu gehen.",
     codeLabel: "Ihr Code für die Website",
     codeHint: "Sie finden den Code jederzeit wieder unter Einbettungscode bei Ihrem Agenten im Dashboard.",
